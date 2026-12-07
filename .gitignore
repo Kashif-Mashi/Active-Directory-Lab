@@ -1,0 +1,6 @@
+*.vdi
+*.vmdk
+*.iso
+*.vbox-prev
+*.sav
+Logs/
