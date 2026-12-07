@@ -1,7 +1,7 @@
 # 🏢 Active Directory Home Lab
 
 > Windows Server 2019 · Windows 11 · Kali Linux · VirtualBox
-> Built as part of the **System & Network Administration (SNA)** course · University of Sargodha
+> A hands-on cybersecurity portfolio project
 > Part of the [Blue-Team-Handbook](https://github.com/Kashif-Mashi/Blue-Team-Handbook)
 
 **Author:** Kashif Mashi · **Status:** 🚧 In progress · **Deadline:** 16 Dec 2026
