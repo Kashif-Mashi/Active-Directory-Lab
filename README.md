@@ -8,8 +8,11 @@
 
 ---
 
+> 📘 **New to Active Directory?** Read the [Theory Guide (THEORY.md)](THEORY.md) first. It explains what AD is, its history, DNS, DHCP, GPO, permissions, auditing, hardening and troubleshooting in simple language. Then follow the practical steps below.
+
 ## 📑 Table of Contents
 
+0. [Theory Guide](THEORY.md)
 1. [Project Overview](#1-project-overview)
 2. [Lab Architecture](#2-lab-architecture)
 3. [Prerequisites and Resource Plan](#3-prerequisites-and-resource-plan)
