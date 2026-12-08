@@ -43,7 +43,6 @@ Before installing anything inside the virtual machines, I set up **how they will
 * In the background, the details panel shows the attached ISO (`..._SERVER_EVAL_x64FRE_en-us.iso`, 5.26 GB) and the **USB controller: xHCI**.
 * The VM list on the left also shows another VM (`centos os`, Powered Off) that is not part of this lab.
 
-**📸 Screenshot 1: DC01 general and system settings**
 
 ![DC01 general and system settings](../../screenshots/phase-01-virtualbox-network/1.png)
 
@@ -64,7 +63,6 @@ Before installing anything inside the virtual machines, I set up **how they will
 
 **Why this is not enough for a domain lab:** in NAT mode the VM can reach the internet, but it **cannot see other VMs**. Servers and clients must see each other, so I changed Adapter 1.
 
-**📸 Screenshot 2: Adapter 1 before the change (NAT)**
 
 ![Adapter 1 before the change (NAT)](../../screenshots/phase-01-virtualbox-network/2.png)
 
@@ -82,8 +80,6 @@ Before installing anything inside the virtual machines, I set up **how they will
 * At the bottom of the window, **"Invalid settings detected"** is shown and **OK** is greyed out. This is normal at this moment, because the network **Name** is still empty. It disappears in the next step.
 
 **What I did:** opened the dropdown and selected **Internal Network**.
-
-**📸 Screenshot 3: Choosing Internal Network from the dropdown**
 
 ![Choosing Internal Network from the dropdown](../../screenshots/phase-01-virtualbox-network/3.png)
 
@@ -105,8 +101,6 @@ Before installing anything inside the virtual machines, I set up **how they will
 1. Clicked the **Name** box.
 2. Cleared the default `intnet`.
 3. Typed **`adlab`**.
-
-**📸 Screenshot 4: Typing the network name `adlab`**
 
 ![Typing the network name adlab](../../screenshots/phase-01-virtualbox-network/4.png)
 
@@ -131,8 +125,6 @@ Before installing anything inside the virtual machines, I set up **how they will
 | Promiscuous Mode | Deny |
 | Virtual Cable Connected | Ticked |
 
-**📸 Screenshot 5: Final Adapter 1 configuration**
-
 ![Final Adapter 1 configuration](../../screenshots/phase-01-virtualbox-network/5.png)
 
 ---
@@ -148,8 +140,6 @@ Before installing anything inside the virtual machines, I set up **how they will
 * The **Port Forwarding** button appears again, because the mode is NAT.
 
 **Purpose:** Adapter 2 gives the server internet access for things like Windows Update. All lab traffic stays on Adapter 1.
-
-**📸 Screenshot 6: Adapter 2 set to NAT**
 
 ![Adapter 2 set to NAT](../../screenshots/phase-01-virtualbox-network/6.png)
 
