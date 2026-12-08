@@ -1,6 +1,19 @@
-# Active Directory – Complete Theory Guide
+# Active Directory - Complete Theory Guide
+
+> **How to read this guide:** Start with **Part A** (networking basics you need before AD), then **Part B** (Active Directory itself), then **Part C** (hardening, troubleshooting, conflicts and self-test questions).
 
 ## Table of Contents
+
+### Part A - Networking Foundations
+* [A1. The Client-Server Model](#a1-the-client-server-model)
+* [A2. IP Addressing Basics](#a2-ip-addressing-basics)
+* [A3. Public vs Private IPs, Internal vs External Networks](#a3-public-vs-private-ips-internal-vs-external-networks)
+* [A4. NAT and PAT](#a4-nat-and-pat)
+* [A5. Network Devices and Protocols](#a5-network-devices-and-protocols)
+* [A6. VirtualBox Network Modes](#a6-virtualbox-network-modes)
+* [A7. Our Lab Network Design](#a7-our-lab-network-design)
+
+### Part B - Active Directory
 1. [Introduction to Active Directory](#1-introduction-to-active-directory)
 2. [History and Evolution of Active Directory](#2-history-and-evolution-of-active-directory)
 3. [Active Directory Architecture](#3-active-directory-architecture)
@@ -25,9 +38,381 @@
 22. [Active Directory Troubleshooting Concepts](#22-active-directory-troubleshooting-concepts)
 23. [Responsibilities of an Active Directory Administrator](#23-responsibilities-of-an-active-directory-administrator)
 24. [Important Comparisons](#24-important-comparisons)
-25. [Official Learning References](#25-official-learning-references)
+
+### Part C - Hardening, Troubleshooting and Practice
+25. [Hardening Checklist](#25-hardening-checklist)
+26. [Troubleshooting Method and Commands](#26-troubleshooting-method-and-commands)
+27. [Common Conflicts and How to Resolve Them](#27-common-conflicts-and-how-to-resolve-them)
+28. [Self-Test Questions](#28-self-test-questions)
+29. [Official Learning References](#29-official-learning-references)
 
 ---
+
+# PART A - NETWORKING FOUNDATIONS (Read This First)
+
+> **Why this part exists:** Active Directory is a *network* service. Every login, every Group Policy download and every file share travels over a network. If you understand the networking ideas below first, the Active Directory chapters will feel much easier. Most "Active Directory problems" in real life turn out to be network or DNS problems.
+
+---
+
+## A1. The Client-Server Model
+
+### A1.1 What Is It?
+The **client-server model** is the basic way almost all networks work. One computer **asks** for something (the **client**), and another computer **provides** it (the **server**).
+
+| Term | Meaning | Examples |
+| :--- | :--- | :--- |
+| **Client** | A device that *requests* a service | Your Windows 11 laptop, your phone, a web browser |
+| **Server** | A computer (or program) that *provides* a service | Domain Controller, web server, file server, DNS server |
+| **Service** | The job being offered | Login, name lookup, file storage, web pages |
+| **Request** | The question or order the client sends | "Please log me in", "What is the IP of dc01?" |
+| **Response** | The answer the server sends back | "Login OK", "It is 192.168.10.10" |
+
+> **Restaurant analogy:** The *client* is the customer. The *server* is the kitchen. The *network* is the waiter who carries orders to the kitchen and food back to the table. The customer does not need to know how the kitchen works, only how to place an order.
+
+```mermaid
+sequenceDiagram
+    participant C as Client (Windows 11 PC)
+    participant S as Server (Domain Controller)
+
+    C->>S: 1. Request: "Please log me in as ali.khan"
+    Note over S: Server checks the password in its database
+    S-->>C: 2. Response: "Login successful, here is your ticket"
+    C->>S: 3. Request: "Give me my Group Policy settings"
+    S-->>C: 4. Response: "Here are the settings"
+```
+
+### A1.2 One Server, Many Roles
+A "server" is just a computer running **server software**. One physical or virtual machine can hold many roles at the same time.
+
+| Server Role | What It Does | Used in Our Lab? |
+| :--- | :--- | :--- |
+| **Domain Controller (AD DS)** | Stores accounts and checks logins | Yes (DC01) |
+| **DNS Server** | Turns names into IP addresses | Yes (on DC01) |
+| **DHCP Server** | Hands out IP addresses automatically | Yes (on DC01) |
+| **File Server** | Stores shared folders | Yes (on DC01) |
+| **Web Server** | Serves websites | No |
+| **Mail Server** | Sends and receives email | No |
+
+In a big company each role usually has its own server. In a small lab, one server can do everything.
+
+### A1.3 Client-Server vs Peer-to-Peer
+
+| Feature | Peer-to-Peer (Workgroup) | Client-Server (Domain) |
+| :--- | :--- | :--- |
+| **Who is in charge?** | Nobody. Every computer is equal | A central server controls access |
+| **User accounts** | Created on every computer separately | Created once on the server |
+| **Security** | Weak and hard to manage | Strong and centralized |
+| **Best for** | Home, fewer than 10 computers | Companies, schools, labs |
+| **Cost** | Cheap (no server needed) | Needs a server and some skill |
+
+> **Key idea for AD:** Active Directory *is* the client-server model for logins. Your PC (client) asks the Domain Controller (server): "Is this person allowed in?"
+
+### A1.4 Ports: How One Server Offers Many Services
+A server has **one IP address** but offers **many services**. How does it keep them apart? With **port numbers**.
+
+> **Apartment analogy:** The IP address is the *building address*. The port number is the *apartment number*. Mail for the web server goes to apartment 80, mail for DNS goes to apartment 53.
+
+A client connection is written as `IP:Port`, for example `192.168.10.10:389` (the LDAP service on the Domain Controller). The full list of important AD ports is in [Section 21](#21-important-active-directory-ports).
+
+---
+
+## A2. IP Addressing Basics
+
+### A2.1 What Is an IP Address?
+An **IP address** is a number that identifies a device on a network, like a house address identifies a house. In **IPv4** it is written as four numbers (called **octets**) separated by dots. Each octet is between 0 and 255.
+
+```text
+192 . 168 . 10 . 10
+ ^     ^     ^    ^
+octet octet octet octet   (each octet = 8 bits, total = 32 bits)
+```
+
+### A2.2 Subnet Mask and CIDR
+An IP address has two parts: the **network part** (which street) and the **host part** (which house). The **subnet mask** tells us where the split is.
+
+| Subnet Mask | CIDR | Network Part | Host Part | Usable Hosts |
+| :--- | :--- | :--- | :--- | :--- |
+| `255.0.0.0` | `/8` | First octet | Last 3 octets | 16,777,214 |
+| `255.255.0.0` | `/16` | First 2 octets | Last 2 octets | 65,534 |
+| `255.255.255.0` | `/24` | First 3 octets | Last octet | **254** (used in our lab) |
+| `255.255.255.252` | `/30` | First 30 bits | Last 2 bits | 2 |
+
+**Example:** `192.168.10.10/24`
+* Network: `192.168.10.0`
+* Devices can use: `192.168.10.1` to `192.168.10.254`
+* Broadcast address (shout to everyone): `192.168.10.255`
+
+> **Easy rule:** Two devices can talk directly **only if they are in the same network** (same network part). To talk to a different network they need a **router** (the default gateway).
+
+### A2.3 The Four Settings Every Device Needs
+
+| Setting | What It Does | Our Lab Example |
+| :--- | :--- | :--- |
+| **IP Address** | Who am I? | `192.168.10.20` |
+| **Subnet Mask** | Which devices are in my network? | `255.255.255.0` |
+| **Default Gateway** | Where do I send traffic for other networks? | Not needed in an isolated lab |
+| **DNS Server** | Who translates names to IPs? | `192.168.10.10` (the DC) |
+
+### A2.4 IP Address vs MAC Address
+
+| Feature | IP Address | MAC Address |
+| :--- | :--- | :--- |
+| **Looks like** | `192.168.10.20` | `08:00:27:AB:12:CD` |
+| **Assigned by** | Admin or DHCP server | Manufacturer (built into the network card) |
+| **Can change?** | Yes | Normally no |
+| **Works across** | The whole network and internet | Only inside the local network |
+| **Analogy** | Postal address (can move house) | Fingerprint (stays with you) |
+
+DHCP reservations use the **MAC address** to always give the same IP to the same device.
+
+---
+
+## A3. Public vs Private IPs, Internal vs External Networks
+
+### A3.1 Public IP Addresses
+A **public IP** is unique on the **whole internet**. Your Internet Service Provider (ISP) gives it to you. Websites, email servers and anything reachable from the internet use public IPs.
+
+### A3.2 Private IP Addresses
+A **private IP** is used **inside** homes, offices and labs. The same private addresses are reused by millions of networks around the world, so they are **not reachable directly from the internet**. The private ranges are defined by **RFC 1918**.
+
+| Range | CIDR | Typical Use |
+| :--- | :--- | :--- |
+| `10.0.0.0` - `10.255.255.255` | `10.0.0.0/8` | Large companies |
+| `172.16.0.0` - `172.31.255.255` | `172.16.0.0/12` | Medium networks |
+| `192.168.0.0` - `192.168.255.255` | `192.168.0.0/16` | Homes, small offices, **our lab** |
+
+### A3.3 Special Addresses You Will See
+
+| Address | Name | Meaning |
+| :--- | :--- | :--- |
+| `127.0.0.1` | **Loopback / localhost** | "This computer itself". Used for testing |
+| `169.254.x.x` | **APIPA** | The PC could not reach a DHCP server and gave itself an address. **A warning sign** |
+| `0.0.0.0` | Unspecified | "Any address" or "no address yet" |
+| `255.255.255.255` | Broadcast | "Everyone on my network" (DHCP Discover uses this) |
+
+### A3.4 Public vs Private Summary
+
+| Feature | Public IP | Private IP |
+| :--- | :--- | :--- |
+| **Unique worldwide?** | Yes | No (reused everywhere) |
+| **Reachable from the internet?** | Yes | No |
+| **Who gives it?** | ISP | You (admin) or your DHCP server |
+| **Cost** | Usually paid | Free |
+| **Example** | `103.45.12.9` | `192.168.10.20` |
+
+### A3.5 Internal vs External Networks
+
+| Feature | Internal Network (LAN) | External Network (WAN / Internet) |
+| :--- | :--- | :--- |
+| **What it is** | Your own trusted network | Everything outside your control |
+| **Addresses** | Private | Public |
+| **Who controls it?** | You | ISPs and the world |
+| **Trust level** | Higher (but never 100%) | Untrusted |
+| **Example** | Office or lab `192.168.10.0/24` | A website on the internet |
+
+A **firewall** sits at the border between the two and decides what traffic may pass.
+
+```mermaid
+graph LR
+    Internet["Internet<br/>(External, Public IPs)"]
+    FW["Firewall / Router<br/>(Border)"]
+    LAN["Internal Network<br/>192.168.10.0/24"]
+    DC["DC01<br/>192.168.10.10"]
+    PC["CLIENT01<br/>192.168.10.20"]
+
+    Internet <--> FW
+    FW <--> LAN
+    LAN --- DC
+    LAN --- PC
+```
+
+> **Security idea for blue team:** The internal network is *more* trusted, not *fully* trusted. Attackers who get one inside machine (for example through phishing) are suddenly "inside". That is why we use hardening, least privilege and auditing even on internal networks.
+
+### A3.6 DMZ (Quick Mention)
+A **DMZ (Demilitarized Zone)** is a small separate network between the internet and your internal network. Public-facing servers (web, mail) live there. If one is hacked, the attacker still does **not** have direct access to the internal network where the Domain Controllers live. **Domain Controllers should never be placed in a DMZ or exposed to the internet.**
+
+---
+
+## A4. NAT and PAT
+
+### A4.1 The Problem
+Private IPs cannot travel on the internet. But your phone and laptop at home both have private IPs and both can open websites. How? A device at the border (your home router) **translates** the addresses. This is called **NAT**.
+
+### A4.2 NAT (Network Address Translation)
+**NAT** replaces the **private source IP** of outgoing traffic with a **public IP**, and does the reverse for replies.
+
+| Type | How It Works | Where Used |
+| :--- | :--- | :--- |
+| **Static NAT** | One private IP is *permanently* mapped to one public IP | A public web server inside a company |
+| **Dynamic NAT** | Private IPs borrow addresses from a *pool* of public IPs | Rare today |
+| **PAT (NAT Overload)** | **Many** private IPs share **one** public IP, separated by **port numbers** | **Almost every home and office router** |
+
+### A4.3 PAT (Port Address Translation) Step by Step
+PAT is the most common type. The router keeps a **translation table** to remember who asked for what.
+
+**Example:** Laptop and phone both open a website through the same home router (public IP `103.45.12.9`).
+
+| Inside Device (Private) | Router Translates To (Public) | Table Entry |
+| :--- | :--- | :--- |
+| Laptop `192.168.1.5:50001` | `103.45.12.9:60001` | 60001 belongs to the laptop |
+| Phone `192.168.1.6:50002` | `103.45.12.9:60002` | 60002 belongs to the phone |
+
+```mermaid
+sequenceDiagram
+    participant L as Laptop 192.168.1.5
+    participant R as Router (PAT) 103.45.12.9
+    participant W as Website
+
+    L->>R: Request from 192.168.1.5 port 50001
+    Note over R: Writes in table: port 60001 = Laptop
+    R->>W: Request from 103.45.12.9 port 60001
+    W-->>R: Reply to 103.45.12.9 port 60001
+    Note over R: Looks up table: 60001 = Laptop
+    R-->>L: Reply forwarded to 192.168.1.5 port 50001
+```
+
+### A4.4 NAT vs PAT
+
+| Feature | NAT (Basic) | PAT |
+| :--- | :--- | :--- |
+| **Mapping** | Private IP to public IP (one-to-one or pool) | Many private IPs to **one** public IP |
+| **Uses port numbers?** | No | **Yes** |
+| **Public IPs needed** | One per device (or a pool) | Just one |
+| **Common in** | Special cases | Home and office routers |
+
+### A4.5 Why NAT Matters for Security
+* Outside computers **cannot start a connection** to a private device behind PAT unless you create a rule (port forwarding). This gives some natural protection.
+* NAT is **not a firewall**. Do not rely on it alone.
+
+---
+
+## A5. Network Devices and Protocols
+
+### A5.1 Common Network Devices
+
+| Device | Job | Works With | Analogy |
+| :--- | :--- | :--- | :--- |
+| **Switch** | Connects devices **inside** one network | MAC addresses | Office hallway connecting rooms |
+| **Router** | Connects **different networks** and chooses the path | IP addresses | The city road junction |
+| **Firewall** | Allows or blocks traffic by rules | IPs, ports, apps | Security guard at the gate |
+| **Gateway** | The exit door from your network to others | Usually the router's IP | The building's main door |
+| **Access Point** | Gives Wi-Fi to devices | Wireless | A wireless hallway |
+
+### A5.2 TCP vs UDP
+Data travels using one of two main rules.
+
+| Feature | TCP | UDP |
+| :--- | :--- | :--- |
+| **Full name** | Transmission Control Protocol | User Datagram Protocol |
+| **Connection** | Sets up a connection first (3-way handshake) | No setup, just sends |
+| **Reliable?** | Yes, resends lost data | No guarantee |
+| **Speed** | Slower | Faster |
+| **Analogy** | Registered mail with a signature | Dropping a postcard in the mailbox |
+| **Used by** | Web, file sharing (SMB), LDAP, RDP | DNS queries, DHCP, time sync, some Kerberos |
+
+**TCP 3-way handshake:** `SYN` (client says "hello") then `SYN-ACK` (server says "hello, I hear you") then `ACK` (client says "great, let's talk").
+
+### A5.3 How a Request Travels (Putting It Together)
+When you type `\\dc01\Company` on CLIENT01:
+
+1. Your PC asks **DNS**: "What is the IP of `dc01`?" (UDP 53)
+2. DNS answers: `192.168.10.10`.
+3. Your PC checks: "Is `192.168.10.10` in my network?" Yes (same `/24`), so it sends the data directly through the **switch**.
+4. A **TCP connection** is opened to port **445** (SMB).
+5. The server checks **permissions** and returns the file list.
+
+> If any of these steps fails, you can find the broken step by testing them one at a time. This is exactly the troubleshooting method used in [Section 26](#26-troubleshooting-method-and-commands).
+
+---
+
+## A6. VirtualBox Network Modes
+
+Our lab runs in **VirtualBox**, which can connect virtual machines to the network in different ways. Choosing the right mode is important.
+
+### A6.1 The Modes Explained
+
+| Mode | VMs Reach Internet | VMs Reach Each Other | Host Reaches VM | Real LAN Sees VM | Best Use |
+| :--- | :---: | :---: | :---: | :---: | :--- |
+| **NAT** | Yes | **No** | No (needs port forwarding) | No | One VM that only needs internet |
+| **NAT Network** | Yes | Yes | No (needs port forwarding) | No | Several VMs plus internet |
+| **Bridged** | Yes | Yes | Yes | **Yes** (like a real PC) | VM must appear on your real network |
+| **Internal Network** | **No** | **Yes** | **No** | No | **Fully isolated lab (our choice)** |
+| **Host-only** | No | Yes | Yes | No | Lab that the host can also reach |
+
+**Default addresses to remember:**
+* NAT: VM usually gets `10.0.2.15` with gateway `10.0.2.2` (VirtualBox built-in DHCP).
+* Host-only: usually the `192.168.56.0/24` range.
+* Internal Network: **no DHCP unless you provide it** (our DC01 will be the DHCP server).
+
+```mermaid
+graph TD
+    subgraph Host["Host: Windows 11 Pro (8 GB RAM)"]
+        subgraph VB["VirtualBox"]
+            DC["DC01<br/>192.168.10.10"]
+            CL["CLIENT01<br/>192.168.10.20"]
+            KL["KALI01<br/>192.168.10.30"]
+            SW(("Internal Network<br/>adlab"))
+            DC --- SW
+            CL --- SW
+            KL --- SW
+        end
+    end
+    Internet["Internet"]
+    DC -. "optional NAT adapter<br/>only for updates" .-> Internet
+```
+
+### A6.2 Why We Chose "Internal Network"
+1. **Safety:** A Domain Controller must not hand out DHCP addresses or answer DNS on your *home* network by accident.
+2. **Isolation:** Practicing scans and attacks-in-lab can never touch real devices.
+3. **Realism:** The VMs talk to each other exactly like a small company LAN.
+4. **Simplicity:** No conflicts with your home router.
+
+For updates, we **temporarily** add a second adapter in **NAT mode** and turn it off after.
+
+> **Common mistake:** Putting one VM on *Internal Network* and another on *NAT*. They are on different networks and cannot see each other. All lab VMs must use the same internal network name (`adlab`).
+
+---
+
+## A7. Our Lab Network Design
+
+### A7.1 The Plan
+
+| Item | Value |
+| :--- | :--- |
+| **Domain name** | `kashiflab.local` |
+| **Network** | `192.168.10.0/24` |
+| **Subnet mask** | `255.255.255.0` |
+| **DHCP range** | `192.168.10.100` - `192.168.10.200` |
+| **Static range (servers)** | `192.168.10.1` - `192.168.10.99` |
+
+| Machine | Role | IP Address | DNS Server |
+| :--- | :--- | :--- | :--- |
+| **DC01** | Domain Controller, DNS, DHCP, File Server | `192.168.10.10` (static) | `127.0.0.1` (itself) |
+| **CLIENT01** | Windows 11 workstation | `192.168.10.20` (static, later DHCP) | `192.168.10.10` |
+| **KALI01** | Verification and scanning (own lab only) | `192.168.10.30` | `192.168.10.10` |
+
+### A7.2 Why Servers Get Static IPs
+* Everything else points to the DC by IP (especially **DNS**). If its address changed, logins would break.
+* Static addresses are kept **outside** the DHCP range, so DHCP never hands the same address to someone else.
+
+### A7.3 Prerequisites Checklist Before Installing AD
+Before you promote a server to a Domain Controller, confirm all of these:
+
+| Check | Why | How to Check |
+| :--- | :--- | :--- |
+| Computer has a **meaningful name** | Renaming after promotion is painful | `hostname` |
+| **Static IP** is set | DNS and clients depend on it | `ipconfig /all` |
+| **DNS points to itself** | The DC will host DNS | `ipconfig /all` |
+| **Time and time zone** are correct | Kerberos needs accurate time | `w32tm /query /status` |
+| **Strong Administrator password** | Becomes the first domain admin | Set during install |
+| **Enough disk space** | AD database and logs grow | File Explorer |
+
+> You now have all the networking knowledge needed. Continue to **Part B: Active Directory** below.
+
+---
+
+# PART B - ACTIVE DIRECTORY
+
 
 ## 1. Introduction to Active Directory
 
@@ -385,7 +770,7 @@ sequenceDiagram
     Client->>DNS: 1. Generic SRV Query (_ldap._tcp.dc._msdcs.kashiflab.local)
     DNS-->>Client: 2. Returns list of DCs (DC1, DC2)
     Client->>DC1: 3. LDAP Ping (CLDAP UDP 389) with Client IP
-    DC1-->>Client: 4. Evaluates Client IP -> Tells Client: "You belong to London Site"
+    DC1-->>Client: 4. Evaluates Client IP, then tells client: "You belong to London Site"
     Client->>DNS: 5. Site-Specific SRV Query (_ldap._tcp.London._sites.dc._msdcs...)
     DNS-->>Client: 6. Returns Local DC (DC2)
     Client->>DC2: 7. Authenticates & binds to optimal Local DC (DC2)
@@ -803,7 +1188,7 @@ The **Principle of Least Privilege (PoLP)** dictates that every user, administra
 A **Service Account** is a dedicated user account created to run background Windows services, scheduled tasks, or enterprise applications (such as SQL Server or IIS web pools) rather than representing a human employee. Traditional user-based service accounts pose severe security risks because administrators often configure their passwords to **never expire** (to avoid breaking production applications) and frequently grant them excessive local or domain administrative rights.
 
 ### 16.7 Managed Service Accounts
-To eliminate the risks of manually managed service account passwords, Microsoft introduced **Managed Service Accounts**, where Active Directory itself automatically generates complex 240-character passwords and rotates them seamlessly every 30 days with zero service downtime:
+To eliminate the risks of manually managed service account passwords, Microsoft introduced **Managed Service Accounts**, where Active Directory itself automatically generates complex 240-byte (about 120-character) passwords and rotates them seamlessly every 30 days with zero service downtime:
 * **Standalone Managed Service Accounts (sMSA):** Designed for a single server; bound exclusively to one computer account and cannot be shared across multiple servers.
 * **Group Managed Service Accounts (gMSA):** Designed for load-balanced server farms and clustered applications; allows multiple authorized servers (such as a cluster of web servers) to share the exact same managed identity and automatically retrieve its rotating password from the KDC.
 
@@ -811,7 +1196,7 @@ To eliminate the risks of manually managed service account passwords, Microsoft 
 **Windows Local Administrator Password Solution (Windows LAPS)** solves the classic "same local admin password on every PC" vulnerability. Windows LAPS automatically generates a unique, randomized, complex password for the built-in local `Administrator` account on every domain-joined workstation and server, rotates it on a regular schedule, and stores it encrypted directly inside that computer's Active Directory object (with strict ACLs and auditing controlling who can view it).
 
 ### 16.9 Active Directory Tier Model
-The **Enterprise Access / Active Directory Tier Model** (originally known as the ESAE / Red Forest model) is an administrative isolation architecture designed to stop credential theft lateral movement. It divides enterprise assets into three strict security tiers based on sensitivity, enforcing one golden rule: **Higher-tier administrators must never log onto lower-tier machines** (where lower-tier administrators or malware could steal their cached credentials from memory).
+The **Enterprise Access / Active Directory Tier Model** (a Microsoft administrative-isolation approach; the newer Enterprise Access Model builds on it) is an administrative isolation architecture designed to stop credential theft lateral movement. It divides enterprise assets into three strict security tiers based on sensitivity, enforcing one golden rule: **Higher-tier administrators must never log onto lower-tier machines** (where lower-tier administrators or malware could steal their cached credentials from memory).
 
 ```mermaid
 graph TD
@@ -854,7 +1239,7 @@ Understanding common Active Directory attack techniques from a **defensive cyber
 ### 17.3 Kerberoasting
 * **How It Works:** Any authenticated domain user can request a Kerberos **Service Ticket (TGS)** for any service account that has a **Service Principal Name (SPN)** registered in Active Directory. Because the Service Ticket is encrypted using the target service account's NTLM password hash, an attacker can export the ticket from memory and run offline GPU password-cracking tools against it without generating any failed logon alerts.
 * **Security Impact:** If a service account uses a weak password and holds Domain Admin privileges, the attacker recovers the plaintext password offline and escalates to Domain Admin.
-* **Detection & Prevention:** Migrate traditional service accounts to **gMSAs** (which use 240-character random passwords); enforce 25+ character passwords on remaining SPN accounts; monitor Event ID `4769` for abnormal bursts of RC4-encrypted (`0x17`) service ticket requests.
+* **Detection & Prevention:** Migrate traditional service accounts to **gMSAs** (which use 240-byte random passwords); enforce 25+ character passwords on remaining SPN accounts; monitor Event ID `4769` for abnormal bursts of RC4-encrypted (`0x17`) service ticket requests.
 
 ### 17.4 AS-REP Roasting
 * **How It Works:** By default, Kerberos requires **pre-authentication** (proving knowledge of the password before the KDC issues a TGT). If an administrator checks *"Do not require Kerberos preauthentication"* on a user account, an attacker can request a TGT for that user without knowing their password and crack the encrypted response material offline.
@@ -1171,7 +1556,506 @@ Beginners frequently confuse **Active Directory** and **LDAP** as competing prod
 
 ---
 
-## 25. Official Learning References
+# PART C - HARDENING, TROUBLESHOOTING AND PRACTICE
+
+---
+
+## 25. Hardening Checklist
+
+### 25.1 What Is Hardening?
+**Hardening** means making a system **harder to attack** by removing what is not needed and tightening what stays. A fresh Windows Server installation is built to be *easy to use*, not *as secure as possible*. Hardening closes that gap.
+
+### 25.2 Five Core Principles
+
+| Principle | Meaning | Simple Example |
+| :--- | :--- | :--- |
+| **Least privilege** | Give only the access needed, nothing extra | A helpdesk user can reset passwords, but is not a Domain Admin |
+| **Defense in depth** | Use many layers so one failure is not fatal | Firewall + passwords + auditing + backups |
+| **Reduce attack surface** | Remove unused services, ports and software | Disable SMBv1 and the Print Spooler on the DC |
+| **Patch regularly** | Updates fix known holes | Monthly Windows Updates |
+| **Separate duties** | Admin accounts are only for admin work | Do not read email or browse the web as a Domain Admin |
+
+```mermaid
+graph TD
+    A["Layer 1: Physical and VM security"] --> B["Layer 2: Network firewall and segmentation"]
+    B --> C["Layer 3: Patched and hardened OS"]
+    C --> D["Layer 4: Strong accounts, MFA, least privilege"]
+    D --> E["Layer 5: Group Policy security baseline"]
+    E --> F["Layer 6: Auditing, logging and alerting"]
+    F --> G["Layer 7: Tested backups and recovery"]
+```
+
+### 25.3 Hardening Checklist for Our Lab
+Tick each item as you complete it. The "How" column shows a command or place to do it.
+
+| # | Area | Action | Why | How |
+| :-: | :--- | :--- | :--- | :--- |
+| 1 | **Accounts** | Use a separate admin account for admin work | Limits damage if a daily account is stolen | Create `ali.admin` in an Admin OU |
+| 2 | **Accounts** | Keep Domain Admins group very small | Fewer powerful targets | `Get-ADGroupMember "Domain Admins"` |
+| 3 | **Accounts** | Disable accounts nobody uses | Old accounts are easy entry points | `Disable-ADAccount -Identity user` |
+| 4 | **Passwords** | Minimum length 12 or more, complexity on | Stops easy guessing | GPO: Account Policies |
+| 5 | **Passwords** | Account lockout (about 5 attempts) | Slows password-guessing | GPO: Account Lockout Policy |
+| 6 | **Passwords** | Use LAPS for local admin passwords | Every PC gets a different admin password | Windows LAPS |
+| 7 | **Network** | Keep Windows Defender Firewall **on** | Blocks unwanted connections | `Get-NetFirewallProfile` |
+| 8 | **Network** | Disable SMBv1 | Old, insecure file-sharing protocol | `Set-SmbServerConfiguration -EnableSMB1Protocol $false` |
+| 9 | **Network** | Require SMB and LDAP signing | Stops tampering on the wire | GPO: Security Options |
+| 10 | **Network** | Restrict RDP to a specific group, use NLA | Remote Desktop is a favorite target | System Properties, Remote |
+| 11 | **DC** | Do not browse the web or read email on a DC | The DC is the "keys to the kingdom" | Policy and habit |
+| 12 | **DC** | Disable Print Spooler on DCs | A DC does not need to print | `Stop-Service Spooler; Set-Service Spooler -StartupType Disabled` |
+| 13 | **DC** | Remove roles and software you do not need | Smaller attack surface | Server Manager |
+| 14 | **Legacy** | Limit NTLM, prefer Kerberos | NTLM is weaker | GPO: Restrict NTLM |
+| 15 | **Time** | Keep time accurate (PDC Emulator is the source) | Kerberos breaks with more than 5 minutes difference | `w32tm /query /status` |
+| 16 | **Patching** | Install Windows Updates on a schedule | Closes known vulnerabilities | Windows Update |
+| 17 | **Recovery** | Enable the AD Recycle Bin | Undo accidental deletions | `Enable-ADOptionalFeature 'Recycle Bin Feature' -Scope ForestOrConfigurationSet -Target kashiflab.local` |
+| 18 | **Recovery** | Take System State backups and test restores | Backups never tested are only hopes | `wbadmin start systemstatebackup -backupTarget:E:` |
+| 19 | **Auditing** | Turn on Advanced Audit Policy | You cannot investigate what you did not log | GPO: Advanced Audit Policy |
+| 20 | **Auditing** | Make the Security log larger, send logs to a SIEM | Attackers may clear local logs | Event Viewer, Wazuh |
+| 21 | **Protection** | Put high-value admins in the **Protected Users** group | Blocks weak credential methods for them | `Add-ADGroupMember "Protected Users" -Members ali.admin` |
+| 22 | **DSRM** | Store the Directory Services Restore Mode password safely | Needed for AD recovery | Password vault |
+
+> **How to explain this to your teacher:** "I hardened the lab in three groups: identity (accounts and passwords), network (firewall, SMB, RDP) and visibility (auditing and backups)."
+
+### 25.4 Check Your Work
+Run these on DC01 to prove your hardening to others (and to take screenshots):
+
+```powershell
+# Is SMBv1 off?
+Get-SmbServerConfiguration | Select EnableSMB1Protocol
+
+# Is the firewall on for all profiles?
+Get-NetFirewallProfile | Select Name, Enabled
+
+# Who is in Domain Admins?
+Get-ADGroupMember "Domain Admins" | Select Name, SamAccountName
+
+# Is the audit policy active?
+auditpol /get /category:*
+
+# Is the Recycle Bin enabled?
+Get-ADOptionalFeature -Filter 'Name -like "Recycle*"' | Select Name, EnabledScopes
+```
+
+---
+
+## 26. Troubleshooting Method and Commands
+
+### 26.1 A Method That Works for Almost Every Problem
+Good troubleshooting is **not guessing**. It is testing one step at a time, from the bottom up.
+
+```mermaid
+flowchart TD
+    S["Problem reported"] --> D["1. Define it: what, who, since when?"]
+    D --> N{"2. Can the PC reach<br/>its own IP and the gateway or DC by IP?"}
+    N -- No --> N1["Fix network: cable, adapter, IP, mask, VM network mode"]
+    N -- Yes --> R{"3. Does the name resolve?<br/>nslookup dc01.kashiflab.local"}
+    R -- No --> R1["Fix DNS: client DNS must be the DC"]
+    R -- Yes --> P{"4. Is the service port open?<br/>Test-NetConnection DC -Port 389"}
+    P -- No --> P1["Fix firewall or stopped service"]
+    P -- Yes --> A{"5. Do login, time and permissions work?"}
+    A -- No --> A1["Check time, account lockout, group membership, GPO"]
+    A -- Yes --> L["6. Read the Event Viewer logs"]
+    N1 --> V["7. Retest and document the fix"]
+    R1 --> V
+    P1 --> V
+    A1 --> V
+    L --> V
+```
+
+**Golden rules:**
+1. **Change one thing at a time**, then retest.
+2. **Start simple:** cable and IP first, advanced settings last.
+3. **Read the error message carefully.** It often tells you the answer.
+4. **Write down** what you tried and what fixed it.
+
+### 26.2 Network Commands
+
+| Command | What It Does | What to Look For |
+| :--- | :--- | :--- |
+| `ipconfig /all` | Shows IP, mask, gateway, DNS, DHCP details | Correct IP? DNS = DC? `169.254.x.x` means DHCP failed |
+| `ipconfig /release` then `/renew` | Drops and re-requests a DHCP address | Did you get an address from the right scope? |
+| `ipconfig /flushdns` | Clears the local DNS cache | Use after changing DNS records |
+| `ipconfig /registerdns` | Re-registers the PC's name in DNS | Fixes missing A records |
+| `ping 192.168.10.10` | Tests reachability by **IP** | Reply = network path works |
+| `ping dc01.kashiflab.local` | Tests reachability by **name** | IP works but name fails = DNS problem |
+| `tracert 192.168.10.10` | Shows each hop on the path | Where does it stop? |
+| `arp -a` | Shows IP-to-MAC table | Same MAC for two IPs can mean a conflict |
+| `netstat -ano` | Shows open ports and connections | Is the service listening? |
+| `Test-NetConnection dc01 -Port 389` | Tests a **specific port** | `TcpTestSucceeded : True` means open |
+
+### 26.3 DNS Commands
+
+| Command | What It Does | What to Look For |
+| :--- | :--- | :--- |
+| `nslookup kashiflab.local` | Asks DNS for the domain | Should return the DC's IP |
+| `nslookup dc01.kashiflab.local` | Looks up a host | Correct IP returned? |
+| `nslookup -type=SRV _ldap._tcp.dc._msdcs.kashiflab.local` | Looks for the **SRV** records AD needs | If empty, clients cannot find the DC |
+| `Resolve-DnsName dc01.kashiflab.local` | PowerShell DNS lookup | Same as above, nicer output |
+| `dcdiag /test:dns` | Full DNS health test for the DC | All tests should say `passed` |
+
+### 26.4 Active Directory Commands
+
+| Command | What It Does | What to Look For |
+| :--- | :--- | :--- |
+| `dcdiag` | General health check of the Domain Controller | Any line saying `failed` |
+| `dcdiag /v` | Same, with full detail | Read the failed test's explanation |
+| `repadmin /replsummary` | Summary of replication between DCs | `fails` column should be 0 |
+| `repadmin /showrepl` | Detailed replication status | Last success time |
+| `nltest /dsgetdc:kashiflab.local` | Which DC is this client using? | Does it find a DC and the right site? |
+| `nltest /sc_verify:kashiflab.local` | Checks the PC's secure channel with the domain | Success means trust is fine |
+| `Test-ComputerSecureChannel -Repair` | Repairs a broken "trust relationship" | Returns `True` when fixed |
+| `klist` | Shows your Kerberos tickets | TGT present and not expired? |
+| `klist purge` | Deletes cached tickets | Use after group membership changes |
+| `w32tm /query /status` | Shows time source and sync status | Source = the DC? Offset small? |
+| `w32tm /resync` | Forces a time sync | Fixes Kerberos clock-skew errors |
+| `whoami /groups` | Shows your current group memberships | Is the expected group listed? |
+| `Get-ADUser ali.khan -Properties LockedOut` | Checks if an account is locked | `LockedOut : True` |
+| `Unlock-ADAccount ali.khan` | Unlocks the account | Account works again |
+
+### 26.5 Group Policy Commands
+
+| Command | What It Does | What to Look For |
+| :--- | :--- | :--- |
+| `gpupdate /force` | Refreshes Group Policy now | No errors shown |
+| `gpresult /r` | Lists the GPOs applied to the user and computer | Is your GPO in "Applied"? |
+| `gpresult /h report.html` | Full HTML report | Shows the **winning** GPO for each setting |
+| `Get-GPO -All` | Lists all GPOs in the domain | Status enabled? |
+
+### 26.6 File Share and Permission Commands
+
+| Command | What It Does | What to Look For |
+| :--- | :--- | :--- |
+| `Get-SmbShare` | Lists shares on the server | Does the share exist? |
+| `Get-SmbShareAccess -Name Company` | Shows **share** permissions | Who has Change or Full? |
+| `icacls C:\Shares\Company` | Shows **NTFS** permissions | Does the group have Modify? |
+| `net use` | Lists mapped drives on the client | Is `S:` connected? |
+| `Get-WinEvent -FilterHashtable @{LogName='Security';Id=4625} -MaxEvents 5` | Latest failed logins | Which account and which source computer? |
+
+### 26.7 Problem Table (Symptom to Cause to Fix)
+
+| Symptom | Most Likely Cause | How to Confirm | Fix |
+| :--- | :--- | :--- | :--- |
+| **Cannot join the domain** | Client DNS is not the DC | `ipconfig /all`, `nslookup kashiflab.local` | Set the client DNS to `192.168.10.10` |
+| **"Domain controller could not be contacted"** | DNS or wrong VM network | `ping` the DC by IP | Put both VMs on the same internal network |
+| **Kerberos or login errors** | Clock difference over 5 minutes | `w32tm /query /status` | `w32tm /resync` |
+| **"Trust relationship failed"** | Broken computer secure channel | `nltest /sc_verify:kashiflab.local` | `Test-ComputerSecureChannel -Repair` |
+| **GPO not applying** | Wrong OU, filtered, or not refreshed | `gpresult /r` | Fix link, `gpupdate /force` |
+| **Cannot open a share** | Share or NTFS denies | Check both layers | Fix the **stricter** layer |
+| **PC shows `169.254.x.x`** | Cannot reach DHCP | `ipconfig /all` | Check DHCP service, scope and network mode |
+| **Account keeps locking** | Old password saved somewhere | Event 4740 shows the caller computer | Clear Credential Manager, mapped drives, services |
+| **Very slow logon** | DNS wrong or too many GPOs | Time the logon, check DNS | Fix DNS, simplify GPOs |
+| **Changes do not appear on another DC** | Replication problem | `repadmin /replsummary` | Fix DNS and connectivity first |
+
+---
+
+## 27. Common Conflicts and How to Resolve Them
+
+A **conflict** happens when two things try to use or define the same thing. Conflicts are one of the most common causes of "mystery" problems.
+
+### 27.1 IP Address Conflict
+* **What it is:** Two devices have the **same IP address**.
+* **Typical cause:** A device was given a static IP that is also inside the DHCP range, so DHCP later gave the same address to another device.
+* **Symptoms:** Windows shows "There is an IP address conflict". Connections drop on and off. `arp -a` shows two MACs for one IP.
+* **Fix:**
+  1. Find the duplicate with `arp -a` or `ipconfig /all`.
+  2. Keep static addresses **outside** the DHCP scope (ours: static `.1`-`.99`, DHCP `.100`-`.200`).
+  3. Use **DHCP exclusions** or **reservations** for important devices.
+
+### 27.2 Rogue DHCP Server
+* **What it is:** An **unauthorized** DHCP server hands out wrong addresses, DNS servers or gateways.
+* **Typical cause:** Someone plugs in a home router, or a VM has its own DHCP service switched on.
+* **Symptoms:** Clients get `192.168.1.x` addresses instead of `192.168.10.x`, cannot find the domain, or are secretly pointed to a malicious DNS server.
+* **Fix:**
+  1. Run `ipconfig /all` and read the **DHCP Server** line to find who answered.
+  2. Switch off or unplug the rogue device.
+  3. Windows DHCP servers must be **authorized in AD**, which stops rogue *Windows* DHCP servers. For routers and Linux boxes, use **DHCP snooping** on managed switches.
+
+```mermaid
+sequenceDiagram
+    participant C as New Client
+    participant G as Real DHCP (DC01)
+    participant R as Rogue DHCP (unknown router)
+
+    C->>G: DHCPDISCOVER (broadcast to everyone)
+    C->>R: DHCPDISCOVER (same broadcast)
+    R-->>C: OFFER: IP 192.168.1.50, DNS 8.8.8.8 (wrong)
+    G-->>C: OFFER: IP 192.168.10.101, DNS 192.168.10.10 (correct)
+    Note over C: The client usually takes the first offer it receives
+    C->>R: REQUEST (accepts the wrong offer)
+    Note over C: Cannot find the domain, because DNS is wrong
+```
+
+### 27.3 DNS Conflict
+* **What it is:** The client uses the **wrong DNS server**, often a public one like `8.8.8.8`.
+* **Symptoms:** The domain cannot be found, the join fails, and logons are slow.
+* **Fix:** In a domain, clients use **only** the Domain Controller's DNS. Add `8.8.8.8` as a **forwarder on the DC**, never on the client.
+
+### 27.4 Duplicate Computer Name
+* **What it is:** Two machines have the same name (often after cloning a VM).
+* **Symptoms:** The second machine fails to join, or the first one suddenly loses its domain trust.
+* **Fix:** Give every machine a unique name **before** joining. After a clone, rename it first.
+
+### 27.5 Duplicate SID (Cloned Machines)
+* **What it is:** A **SID** (Security Identifier) is meant to be unique. Copying a VM without preparing it can leave two machines with the same local identity.
+* **Why it matters:** Cloned machines can share names, secure-channel secrets and local accounts. This causes strange domain and permission behavior.
+* **Fix:**
+  1. **Best practice:** Run **Sysprep** before cloning a Windows VM, or just install a fresh VM.
+  2. Never clone a *Domain Controller* by copying its disk.
+* **Snapshot warning for DCs:** Reverting a DC to an older snapshot makes its AD database go **back in time**. With only **one** DC (our lab) this is safe. With **two or more** DCs it can cause **USN rollback**, which breaks replication. Hyper-V and VMware have a safety feature (VM-Generation ID) for this, but VirtualBox does not offer it, so avoid reverting snapshots on a DC in multi-DC labs.
+
+### 27.6 Share Permission vs NTFS Permission Conflict
+* **What it is:** The share layer and the NTFS layer say different things.
+* **Rule:** The **most restrictive** result wins.
+
+| Share Permission | NTFS Permission | User Gets |
+| :--- | :--- | :--- |
+| Full Control | Read | **Read** |
+| Read | Modify | **Read** |
+| Change | Modify | **Modify** (Change and Modify are equal) |
+| Change | No access | **No access** |
+
+* **Best practice:** Set the share to *Change* for the group, then control the real access with **NTFS** permissions.
+* **Tool:** In folder properties, **Security**, **Advanced**, **Effective Access** shows the final result for any user.
+
+### 27.7 Permission Conflict Between Groups
+* **What it is:** A user is in several groups with different rights.
+* **Rules:**
+  1. Allow permissions from all groups are **added together**.
+  2. An explicit **Deny** beats any Allow.
+  3. Remember the user's token is built **at logon**. After adding someone to a group, they must **log off and on** (or run `klist purge`).
+
+### 27.8 Group Policy Conflict
+* **What it is:** Two GPOs set the **same setting differently**.
+* **Rule:** **LSDOU** order, and the **last one processed wins**. A GPO marked **Enforced** wins over everything below it.
+* **Fix:**
+  1. Run `gpresult /h report.html` and look for the **Winning GPO**.
+  2. Check **link order** (the lowest number has the highest priority).
+  3. Check **Block Inheritance** and **Enforced** flags.
+  4. Use clear GPO names, one purpose per GPO.
+
+### 27.9 Time Conflict
+* **What it is:** Clocks differ by more than **5 minutes**.
+* **Symptoms:** Kerberos errors, failed logons, or "clock skew" messages.
+* **Fix:** Keep the **PDC Emulator** (our DC01) as the time source. Run `w32tm /resync` on clients. Check the VM time zone and host time.
+
+### 27.10 Replication Conflict
+* **What it is:** Two admins change the same attribute on two DCs before replication finishes.
+* **How AD resolves it:** The highest **version number** wins, then the latest **timestamp**, then the higher **invocation ID** (see [Section 11.6](#116-core-replication-concepts)).
+* **Prevention:** Make changes on one DC when possible (for example the PDC Emulator for GPOs).
+
+### 27.11 Quick Conflict Summary
+
+| Conflict | Detect With | Fix |
+| :--- | :--- | :--- |
+| IP address | `arp -a` | Exclusions, reservations, separate static range |
+| Rogue DHCP | `ipconfig /all` (DHCP Server line) | Remove it, authorize only the real server, DHCP snooping |
+| DNS | `ipconfig /all` | Client DNS = DC only, public DNS as a forwarder |
+| Computer name | Join error | Rename before joining |
+| Duplicate SID | Strange trust errors after cloning | Sysprep or reinstall |
+| Share vs NTFS | Effective Access tab | Stricter layer wins, so fix that layer |
+| Group permissions | `whoami /groups` | Remember Deny wins, refresh the token |
+| GPO | `gpresult /h` | LSDOU, Enforced, link order |
+| Time | `w32tm /query /status` | `w32tm /resync` |
+
+---
+
+## 28. Self-Test Questions
+
+Try to answer **before** opening the answer. Click the arrow to reveal it.
+
+### Part A: Networking
+
+<details>
+<summary><b>Q1.</b> What is the difference between a client and a server?</summary>
+
+A **client** requests a service and a **server** provides it. Example: a Windows 11 PC (client) asks the Domain Controller (server) to verify a login.
+</details>
+
+<details>
+<summary><b>Q2.</b> What is the difference between a workgroup and a domain?</summary>
+
+In a workgroup every PC keeps its own accounts and rules (peer-to-peer). In a domain, accounts and rules are stored centrally on a Domain Controller and apply to all joined PCs.
+</details>
+
+<details>
+<summary><b>Q3.</b> What does the subnet mask 255.255.255.0 (/24) mean, and how many usable hosts does it give?</summary>
+
+The first three octets are the network part and the last octet is the host part. It gives **254** usable host addresses.
+</details>
+
+<details>
+<summary><b>Q4.</b> Name the three private IP ranges.</summary>
+
+`10.0.0.0/8`, `172.16.0.0/12` and `192.168.0.0/16` (defined by RFC 1918).
+</details>
+
+<details>
+<summary><b>Q5.</b> A PC shows 169.254.10.4. What does that mean?</summary>
+
+It is an **APIPA** address. The PC could not reach a DHCP server and gave itself an address. Check the DHCP service, the scope and the network connection.
+</details>
+
+<details>
+<summary><b>Q6.</b> What is the difference between NAT and PAT?</summary>
+
+NAT translates private IPs to public IPs. **PAT** is a type of NAT where **many private devices share one public IP**, separated by **port numbers**. Home routers use PAT.
+</details>
+
+<details>
+<summary><b>Q7.</b> Why can a private IP not be used directly on the internet?</summary>
+
+Private addresses are reused by millions of networks, so they are not unique worldwide. Internet routers do not route them.
+</details>
+
+<details>
+<summary><b>Q8.</b> What is the difference between a switch and a router?</summary>
+
+A switch connects devices **inside one network** (using MAC addresses). A router connects **different networks** (using IP addresses).
+</details>
+
+<details>
+<summary><b>Q9.</b> Why did we choose "Internal Network" in VirtualBox?</summary>
+
+It isolates the lab from the home network, so the DC cannot hand out DHCP or DNS to real devices, and lab VMs can still talk to each other.
+</details>
+
+<details>
+<summary><b>Q10.</b> What is the difference between TCP and UDP?</summary>
+
+TCP sets up a connection and guarantees delivery (web, SMB, LDAP). UDP just sends without a guarantee and is faster (DNS queries, DHCP).
+</details>
+
+### Part B: Active Directory
+
+<details>
+<summary><b>Q11.</b> What are the three main jobs of Active Directory?</summary>
+
+**Authentication** (who are you?), **authorization** (what can you access?) and **administration** (managing settings with Group Policy).
+</details>
+
+<details>
+<summary><b>Q12.</b> Which Windows Server version introduced Active Directory?</summary>
+
+**Windows 2000 Server**, replacing the Windows NT 4.0 domain model.
+</details>
+
+<details>
+<summary><b>Q13.</b> Why must a domain client use the DC as its DNS server?</summary>
+
+Clients find the Domain Controller using DNS **SRV records**. Only the DC's DNS holds them. A public DNS server like `8.8.8.8` does not know your domain.
+</details>
+
+<details>
+<summary><b>Q14.</b> What is the difference between an OU and a group?</summary>
+
+An **OU** organizes objects and is used to apply Group Policy and delegate control. A **group** is used to assign permissions. A user is in one OU but can be in many groups.
+</details>
+
+<details>
+<summary><b>Q15.</b> Explain AGDLP.</summary>
+
+**A**ccounts go into **G**lobal groups, global groups go into **D**omain **L**ocal groups, and domain local groups receive the **P**ermissions on the resource.
+</details>
+
+<details>
+<summary><b>Q16.</b> Explain DORA in DHCP.</summary>
+
+**D**iscover (client shouts), **O**ffer (server proposes an address), **R**equest (client accepts), **A**cknowledge (server confirms the lease).
+</details>
+
+<details>
+<summary><b>Q17.</b> Why does a Windows DHCP server need to be "authorized" in AD?</summary>
+
+To stop **rogue** Windows DHCP servers. An unauthorized DHCP service will not hand out leases.
+</details>
+
+<details>
+<summary><b>Q18.</b> What does LSDOU mean? Which setting wins in a conflict?</summary>
+
+Local, Site, Domain, OU, which is the order GPOs are processed. The **last processed wins**, so the OU setting beats the domain setting. An **Enforced** GPO cannot be overridden by lower levels.
+</details>
+
+<details>
+<summary><b>Q19.</b> What does Block Inheritance do, and how can it be overridden?</summary>
+
+It stops parent GPOs from flowing into that OU. A parent GPO set to **Enforced** ignores it.
+</details>
+
+<details>
+<summary><b>Q20.</b> A share has Full Control and NTFS has Read. What can the user do?</summary>
+
+Only **Read**. When accessing over the network, the **most restrictive** of share and NTFS permissions wins.
+</details>
+
+<details>
+<summary><b>Q21.</b> A user is in a group with Allow and another with Deny on the same folder. What happens?</summary>
+
+**Deny wins.**
+</details>
+
+<details>
+<summary><b>Q22.</b> Why does Kerberos need the clocks to be within 5 minutes?</summary>
+
+Kerberos uses **time stamps** to prevent replay attacks. If the clock difference is too large, the ticket looks invalid and authentication fails.
+</details>
+
+<details>
+<summary><b>Q23.</b> Name the five FSMO roles and which are forest-wide.</summary>
+
+**Schema Master** and **Domain Naming Master** (forest-wide). **RID Master**, **PDC Emulator** and **Infrastructure Master** (per domain).
+</details>
+
+### Part C: Blue Team
+
+<details>
+<summary><b>Q24.</b> Which Event IDs show a failed logon, an account lockout and a user being created?</summary>
+
+**4625** (failed logon), **4740** (account locked out), **4720** (user account created).
+</details>
+
+<details>
+<summary><b>Q25.</b> Which Event ID means the audit log was cleared, and why is it suspicious?</summary>
+
+**1102**. Attackers often clear logs to hide their actions. This is why logs should also be sent to a central SIEM.
+</details>
+
+<details>
+<summary><b>Q26.</b> List five hardening steps for a domain controller.</summary>
+
+Examples: keep Domain Admins small, use strong password and lockout policy, disable SMBv1, turn on the firewall, enable auditing, patch regularly, disable Print Spooler, take tested backups, do not browse the web on the DC.
+</details>
+
+<details>
+<summary><b>Q27.</b> A user cannot join a PC to the domain. What are the first three things you check?</summary>
+
+1. The VM is on the same internal network and can `ping` the DC by IP.
+2. The client's DNS is the DC (`ipconfig /all`).
+3. `nslookup kashiflab.local` returns the DC's IP.
+</details>
+
+<details>
+<summary><b>Q28.</b> What command shows which GPOs were applied, and what command refreshes policy?</summary>
+
+`gpresult /r` (or `/h report.html`) shows applied GPOs. `gpupdate /force` refreshes them.
+</details>
+
+<details>
+<summary><b>Q29.</b> A client says "The trust relationship between this workstation and the primary domain failed". How do you fix it?</summary>
+
+Check with `nltest /sc_verify:kashiflab.local`, then repair with `Test-ComputerSecureChannel -Repair -Credential <admin>`. If that fails, rejoin the domain.
+</details>
+
+<details>
+<summary><b>Q30.</b> Why is reverting a snapshot of a Domain Controller risky?</summary>
+
+It rolls the AD database back in time. With multiple DCs this can cause **USN rollback** and break replication. With a single DC (our lab) it is safe.
+</details>
+
+> **Study tip:** Try to rebuild the lab a second time using only your notes. If you can explain *why* each step is needed, you know the topic.
+
+---
+
+
+## 29. Official Learning References
 
 For deeper architectural specifications, protocol documentation, and authoritative administrative guidance, consult the official Microsoft Learn documentation:
 
