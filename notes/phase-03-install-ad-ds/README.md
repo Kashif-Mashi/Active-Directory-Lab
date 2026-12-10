@@ -29,27 +29,15 @@
 * **Windows Setup** opens with the language page: Language **English (United States)**, Time and currency format **English (United States)**, Keyboard **US**. I clicked **Next**, then **Install now**.
 * Setup shows **Setup is starting** for a short while. This is the screen that used to freeze before I fixed the host (see [Troubleshooting](../troubleshooting/README.md)). This time it moved on in seconds.
 
-**📸 Screenshot 1: VirtualBox Manager, Dc01 starting**
-
 ![VirtualBox Manager, Dc01 starting](../../screenshots/phase-03-install-ad-ds/1.png)
-
-**📸 Screenshot 2: Loading files**
 
 ![Loading files](../../screenshots/phase-03-install-ad-ds/2.png)
 
-**📸 Screenshot 3: Windows logo while booting the installer**
-
 ![Windows logo while booting the installer](../../screenshots/phase-03-install-ad-ds/3.png)
-
-**📸 Screenshot 4: Windows Setup, language and keyboard**
 
 ![Windows Setup, language and keyboard](../../screenshots/phase-03-install-ad-ds/4.png)
 
-**📸 Screenshot 5: Install now**
-
 ![Install now](../../screenshots/phase-03-install-ad-ds/5.png)
-
-**📸 Screenshot 6: Setup is starting**
 
 ![Setup is starting](../../screenshots/phase-03-install-ad-ds/6.png)
 
@@ -72,15 +60,9 @@
 * **Which type of installation do you want?** **Upgrade** is unavailable on a blank disk, so I chose **Custom: Install Windows only (advanced)**.
 * **Where do you want to install Windows?** A single `Drive 0 Unallocated Space`, **40.0 GB** total and **40.0 GB** free. I selected it and clicked **Next**. Setup creates the partitions itself.
 
-**📸 Screenshot 7: Select the operating system**
-
 ![Select the operating system](../../screenshots/phase-03-install-ad-ds/7.png)
 
-**📸 Screenshot 8: Which type of installation**
-
 ![Which type of installation](../../screenshots/phase-03-install-ad-ds/8.png)
-
-**📸 Screenshot 9: Where to install Windows (40 GB)**
 
 ![Where to install Windows (40 GB)](../../screenshots/phase-03-install-ad-ds/9.png)
 
@@ -94,15 +76,9 @@
 * **Windows needs to restart to continue:** a countdown ("Restarting in 4 seconds"). I did not press any key at the "Press any key to boot from CD or DVD" prompt after the restart, so the VM booted from the new disk.
 * **Customize settings:** the built-in `Administrator` account needs a password. I typed it twice and clicked **Finish**. (Use a strong password, store it safely and never put it in screenshots or notes.)
 
-**📸 Screenshot 10: Installing Windows**
-
 ![Installing Windows](../../screenshots/phase-03-install-ad-ds/10.png)
 
-**📸 Screenshot 11: Windows needs to restart**
-
 ![Windows needs to restart](../../screenshots/phase-03-install-ad-ds/11.png)
-
-**📸 Screenshot 12: Customize settings, Administrator password**
 
 ![Customize settings, Administrator password](../../screenshots/phase-03-install-ad-ds/12.png)
 
@@ -118,23 +94,13 @@
 * Windows shows a **Networks** panel asking whether this PC should be discoverable by other PCs and devices on the network. Server Manager starts loading behind it.
 * **Server Manager** opens with a *Try managing servers with Windows Admin Center* pop-up (I ticked "Don't show this message again" and closed it). The dashboard shows **Roles: 1** (File and Storage Services). The red **Services 1** under Local Server is normal on a fresh install.
 
-**📸 Screenshot 13: Lock screen**
-
 ![Lock screen](../../screenshots/phase-03-install-ad-ds/13.png)
-
-**📸 Screenshot 14: Input, Keyboard, Insert Ctrl-Alt-Del**
 
 ![Input, Keyboard, Insert Ctrl-Alt-Del](../../screenshots/phase-03-install-ad-ds/14.png)
 
-**📸 Screenshot 15: Administrator sign-in**
-
 ![Administrator sign-in](../../screenshots/phase-03-install-ad-ds/15.png)
 
-**📸 Screenshot 16: Network discovery question**
-
 ![Network discovery question](../../screenshots/phase-03-install-ad-ds/16.png)
-
-**📸 Screenshot 17: Server Manager first start**
 
 ![Server Manager first start](../../screenshots/phase-03-install-ad-ds/17.png)
 
@@ -156,15 +122,9 @@ Rename-Computer -NewName "Dc01" -Restart      # correct
 
 The error was: *"A parameter cannot be found that matches parameter name 'NetName'."* The last command renamed the computer and restarted it. Computer names are not case-sensitive. Active Directory later shows the name in capitals as `DC01`.
 
-**📸 Screenshot 18: Start menu, Run as administrator**
-
 ![Start menu, Run as administrator](../../screenshots/phase-03-install-ad-ds/18.png)
 
-**📸 Screenshot 19: The rename command typed with the wrong parameter**
-
 ![The rename command typed with the wrong parameter](../../screenshots/phase-03-install-ad-ds/19.png)
-
-**📸 Screenshot 20: The errors and the corrected command**
 
 ![The errors and the corrected command](../../screenshots/phase-03-install-ad-ds/20.png)
 
@@ -200,15 +160,9 @@ Set-TimeZone -Id "Pakistan Standard Time"
 * DNS is `127.0.0.1` because **this server will be its own DNS server**.
 * `ipconfig /all` verifies it. Host Name `Dc01`. Adapter `Ethernet`: DHCP Enabled **No**, IPv4 **192.168.10.10**, mask **255.255.255.0**, DNS Servers **127.0.0.1**. Adapter `Ethernet 2`: DHCP Yes, `10.0.3.15`, gateway `10.0.3.2`.
 
-**📸 Screenshot 21: Adapters, MAC addresses and IPs (and a wrong-parameter error)**
-
 ![Adapters, MAC addresses and IPs](../../screenshots/phase-03-install-ad-ds/21.png)
 
-**📸 Screenshot 22: Static IP, DNS and time zone commands**
-
 ![Static IP, DNS and time zone commands](../../screenshots/phase-03-install-ad-ds/22.png)
-
-**📸 Screenshot 23: `ipconfig /all` showing 192.168.10.10**
 
 ![ipconfig /all showing 192.168.10.10](../../screenshots/phase-03-install-ad-ds/23.png)
 
@@ -229,11 +183,7 @@ Get-NetAdapter | Select Name, MacAddress, Status
 Install-WindowsFeature AD-Domain-Services -IncludeManagementTools
 ```
 
-**📸 Screenshot 24: AD DS role installing (24%)**
-
 ![AD DS role installing (24%)](../../screenshots/phase-03-install-ad-ds/24.png)
-
-**📸 Screenshot 25: AD DS role installed, Success True**
 
 ![AD DS role installed, Success True](../../screenshots/phase-03-install-ad-ds/25.png)
 
@@ -266,19 +216,11 @@ Install-ADDSForest -DomainName "kashiflab.local" -DomainNetbiosName "KASHIFLAB" 
   * *A delegation for this DNS server cannot be created because the authoritative parent zone cannot be found.* The name `.local` has no parent DNS zone in the real internet, so there is nothing to delegate from.
 * After a few minutes the server shows **Applying computer settings** and restarts by itself.
 
-**📸 Screenshot 26: DSRM password prompt (first attempt, mistyped command)**
-
 ![DSRM password prompt, first attempt](../../screenshots/phase-03-install-ad-ds/26.png)
-
-**📸 Screenshot 27: The two command errors and the correct command with warnings**
 
 ![The two command errors and the correct command with warnings](../../screenshots/phase-03-install-ad-ds/27.png)
 
-**📸 Screenshot 28: Installing the new forest**
-
 ![Installing the new forest](../../screenshots/phase-03-install-ad-ds/28.png)
-
-**📸 Screenshot 29: Applying computer settings (restart)**
 
 ![Applying computer settings](../../screenshots/phase-03-install-ad-ds/29.png)
 
@@ -290,8 +232,6 @@ Install-ADDSForest -DomainName "kashiflab.local" -DomainNetbiosName "KASHIFLAB" 
 
 * The sign-in screen now says **`KASHIFLAB\Administrator`**. The Administrator is no longer a *local* account. It is now the **Domain Administrator** of the new domain, and it uses the same password as before.
 * A small yellow warning mark on the network icon appears because the lab network has no internet access. It is normal on an internal network.
-
-**📸 Screenshot 30: Sign-in as KASHIFLAB\Administrator**
 
 ![Sign-in as KASHIFLAB\Administrator](../../screenshots/phase-03-install-ad-ds/30.png)
 
@@ -322,8 +262,6 @@ nslookup -type=SRV _ldap._tcp.dc._msdcs.kashiflab.local
 
 > 📘 **Why the SRV record matters:** a domain-joined PC does not know the DC's name in advance. It asks DNS for `_ldap._tcp.dc._msdcs.<domain>` and gets back the DC's name, port and IP. If this record is missing, logons and domain joins fail. See the DNS SRV section in [THEORY.md](../../THEORY.md).
 
-**📸 Screenshot 31: Domain, Domain Controller, dcdiag and nslookup checks**
-
 ![Domain, Domain Controller, dcdiag and nslookup checks](../../screenshots/phase-03-install-ad-ds/31.png)
 
 ---
@@ -337,15 +275,9 @@ nslookup -type=SRV _ldap._tcp.dc._msdcs.kashiflab.local
 * In **Tools** I opened **Active Directory Users and Computers**. The menu also lists the other AD tools I will use later: Active Directory Administrative Center, Domains and Trusts, Sites and Services, DNS, and Group Policy Management.
 * The console shows the domain **`kashiflab.local`** (type Domain) and **Saved Queries**. In the next phase I will create Organizational Units, users and groups inside this domain.
 
-**📸 Screenshot 32: Opening Server Manager from the Start menu**
-
 ![Opening Server Manager from the Start menu](../../screenshots/phase-03-install-ad-ds/32.png)
 
-**📸 Screenshot 33: Server Manager, Tools menu, Active Directory Users and Computers**
-
 ![Server Manager, Tools menu, Active Directory Users and Computers](../../screenshots/phase-03-install-ad-ds/33.png)
-
-**📸 Screenshot 34: Active Directory Users and Computers showing kashiflab.local**
 
 ![Active Directory Users and Computers showing kashiflab.local](../../screenshots/phase-03-install-ad-ds/34.png)
 
