@@ -59,6 +59,7 @@ There is no screenshot for this step. My laptop has 8 GB of RAM, so I start the 
 
 ![ipconfig release, renew and all](../../screenshots/phase-08-windows-client-join/2.png)
 
+
 ![ipconfig all, DHCP and DNS server](../../screenshots/phase-08-windows-client-join/3.png)
 
 ---
