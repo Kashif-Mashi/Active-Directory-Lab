@@ -69,16 +69,14 @@ Every phase has the same layout: *goal, simple theory, the exact commands, what 
 ## 🗺️ Lab Architecture
 
 ```mermaid
-graph TD
-    subgraph Host["Host laptop: Windows 11 Pro, 8 GB RAM, VirtualBox"]
-        SW(("Internal Network<br/>adlab<br/>192.168.10.0/24"))
-        DC["DC01<br/>Windows Server 2019<br/>AD DS, DNS, DHCP, File Server<br/>192.168.10.10"]
-        CL["CLIENT01<br/>Windows 11 Pro<br/>DHCP"]
-        KL["KALI01<br/>Kali Linux<br/>192.168.10.30"]
-        DC --- SW
-        CL --- SW
-        KL --- SW
-    end
+flowchart TD
+    NET["Internal Network adlab - 192.168.10.0/24"]
+    DC["DC01 - Windows Server 2019 - 192.168.10.10"]
+    CL["CLIENT01 - Windows 11 Pro - DHCP"]
+    KL["KALI01 - Kali Linux - 192.168.10.30"]
+    DC --- NET
+    CL --- NET
+    KL --- NET
 ```
 
 | Machine | Role | Operating system | Address |
