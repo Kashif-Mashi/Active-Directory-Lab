@@ -1,6 +1,6 @@
 # Phase 8 - Join the Windows 11 Client and Test the Policies
 
-[🏠 Back to README](../../README.md) · [← Phase 07: Group Policy](../phase-07-group-policy/README.md) · [Phase 09: Kali Linux →](../phase-09-kali-linux/README.md)
+[🏠 Back to README](../../README.md) · [← Phase 07: Group Policy](../phase-07-group-policy/README.md) · [Phase 09: Kali Linux →](../phase-09-kali-verify-scan/README.md)
 
 > 💿 **Windows 11 Pro installation is not shown in this phase.** I skipped it to keep this phase short. If you want the complete, step-by-step installation, follow my guide here:
 > [Windows 11 Installation & Configuration Guide](https://github.com/Kashif-Mashi/Blue-Team-Handbook/tree/main/Security-Operations/Windows%2011%20Installation%20%26%20Configuration%20Guide)
@@ -57,10 +57,9 @@ There is no screenshot for this step. My laptop has 8 GB of RAM, so I start the 
 * The lease was obtained on *December 11, 2026* and expires *December 19, 2026*, which is 8 days, the default DHCP lease time.
 * **Default Gateway** is empty. This is expected: the lab network has no router, so the client has no internet. It only needs to reach `DC01`.
 
-![ipconfig release, renew and all](../../screenshots/phase-08-windows-client-join/2.png)
+![ipconfig release, renew and all](../../screenshots/phase-08-windows11-client-join/2.png)
 
-
-![ipconfig all, DHCP and DNS server](../../screenshots/phase-08-windows-client-join/3.png)
+![ipconfig all, DHCP and DNS server](../../screenshots/phase-08-windows11-client-join/3.png)
 
 ---
 
@@ -78,9 +77,9 @@ ping 192.168.10.10
 Enable-NetFirewallRule -DisplayName "File and Printer Sharing (Echo Request - ICMPv4-In)"
 ```
 
-![nslookup and ping to the DC](../../screenshots/phase-08-windows-client-join/4.png)
+![nslookup and ping to the DC](../../screenshots/phase-08-windows11-client-join/4.png)
 
-![Enable the ICMP echo firewall rule](../../screenshots/phase-08-windows-client-join/5.png)
+![Enable the ICMP echo firewall rule](../../screenshots/phase-08-windows11-client-join/5.png)
 
 > 💡 A domain join only works when the client can find the domain through **DNS**. If `nslookup kashiflab.local` fails, fix DNS first. Do not try to join.
 
@@ -99,10 +98,9 @@ Enable-NetFirewallRule -DisplayName "File and Printer Sharing (Echo Request - IC
 hostname
 Add-Computer -DomainName kashiflab.local -OUPath "OU=Workstations,OU=Computers,OU=KashifLab,DC=kashiflab,DC=local" -Credential KASHIFLAB\Administrator -Restart
 ```
+![hostname, Add-Computer and credential prompt](../../screenshots/phase-08-windows11-client-join/6.png)
 
-![hostname, Add-Computer and credential prompt](../../screenshots/phase-08-windows-client-join/6.png)
-
-![Client restarting after the join](../../screenshots/phase-08-windows-client-join/7.png)
+![Client restarting after the join](../../screenshots/phase-08-windows11-client-join/7.png)
 
 ---
 
@@ -127,7 +125,9 @@ Get-ADComputer CLIENT01 | Select Name, DistinguishedName
 Get-DhcpServerv4Lease -ScopeId 192.168.10.0
 ```
 
-![DC01 health check and CLIENT01 in the Workstations OU](../../screenshots/phase-08-windows-client-join/1.png)
+**📸 Screenshot 1: DC01 health check and `CLIENT01` in the Workstations OU**
+
+![DC01 health check and CLIENT01 in the Workstations OU](../../screenshots/phase-08-windows11-client-join/1.png)
 
 > 💡 Run each command **on its own** when you want a clean screenshot. Pasting many commands at once merges the tables and cuts names with `...`.
 
@@ -141,13 +141,13 @@ Get-DhcpServerv4Lease -ScopeId 192.168.10.0
 * On the sign-in screen I chose **Other user** and typed **`KASHIFLAB\ali.raza`**. The line *Sign in to: KASHIFLAB* confirms that the client now knows the domain (screenshot 10).
 * The first domain sign-in worked and the Start menu shows **`ali.raza`** (screenshot 11). Windows builds a new profile folder for the user at the first logon, so it takes a little longer.
 
-![Sign-in screen with localadmin](../../screenshots/phase-08-windows-client-join/8.png)
+![Sign-in screen with localadmin](../../screenshots/phase-08-windows11-client-join/8.png)
 
-![Signing out](../../screenshots/phase-08-windows-client-join/9.png)
+![Signing out](../../screenshots/phase-08-windows11-client-join/9.png)
 
-![Sign in as KASHIFLAB ali.raza](../../screenshots/phase-08-windows-client-join/10.png)
+![Sign in as KASHIFLAB ali.raza](../../screenshots/phase-08-windows11-client-join/10.png)
 
-![Start menu of ali.raza](../../screenshots/phase-08-windows-client-join/11.png)
+![Start menu of ali.raza](../../screenshots/phase-08-windows11-client-join/11.png)
 
 ---
 
@@ -162,9 +162,9 @@ Get-DhcpServerv4Lease -ScopeId 192.168.10.0
 * I pressed **Win + R** and typed `control` (screenshot 12).
 * Windows answered with a **Restrictions** window: *This operation has been cancelled due to restrictions in effect on this computer. Please contact your system administrator.* (screenshot 13). This is the effect of `KL-Users-Restrictions`.
 
-![Run box with control](../../screenshots/phase-08-windows-client-join/12.png)
+![Run box with control](../../screenshots/phase-08-windows11-client-join/12.png)
 
-![Restrictions message](../../screenshots/phase-08-windows-client-join/13.png)
+![Restrictions message](../../screenshots/phase-08-windows11-client-join/13.png)
 
 ### Drive maps and file access
 
@@ -175,13 +175,13 @@ Get-DhcpServerv4Lease -ScopeId 192.168.10.0
 * On `I:` I created a text file `test` (screenshot 15). On `P:` I created `new file` (screenshot 16). Both were created without an error, because `GG_IT` has **Modify** on these folders (Phase 6).
 * I then typed `\\DC01\HR` in the address bar. Windows says **You do not have permission to access `\\DC01\hr`** (screenshot 17). This is the NTFS permission from Phase 6 doing its job.
 
-![This PC with I and P drives](../../screenshots/phase-08-windows-client-join/14.png)
+![This PC with I and P drives](../../screenshots/phase-08-windows11-client-join/14.png)
 
-![I drive with a new test file](../../screenshots/phase-08-windows-client-join/15.png)
+![I drive with a new test file](../../screenshots/phase-08-windows11-client-join/15.png)
 
-![P drive with a new file](../../screenshots/phase-08-windows-client-join/16.png)
+![P drive with a new file](../../screenshots/phase-08-windows11-client-join/16.png)
 
-![Access to DC01 HR is denied](../../screenshots/phase-08-windows-client-join/17.png)
+![Access to DC01 HR is denied](../../screenshots/phase-08-windows11-client-join/17.png)
 
 ### Refresh policy and read the result
 
@@ -201,11 +201,11 @@ gpupdate /force
 gpresult /r /scope user
 ```
 
-![gpupdate force](../../screenshots/phase-08-windows-client-join/18.png)
+![gpupdate force](../../screenshots/phase-08-windows11-client-join/18.png)
 
-![gpresult user settings](../../screenshots/phase-08-windows-client-join/19.png)
+![gpresult user settings](../../screenshots/phase-08-windows11-client-join/19.png)
 
-![gpresult applied GPOs and groups](../../screenshots/phase-08-windows-client-join/20.png)
+![gpresult applied GPOs and groups](../../screenshots/phase-08-windows11-client-join/20.png)
 
 ---
 
@@ -220,17 +220,17 @@ gpresult /r /scope user
 * Opening `\\DC01\it` gives **You do not have permission to access `\\DC01\it`** (screenshot 24).
 * I searched for **Control Panel** in the Start search (screenshot 25). It shows as a match, but opening it ends with the same **Restrictions** message (screenshot 26).
 
-![Sign in as sara.khan](../../screenshots/phase-08-windows-client-join/21.png)
+![Sign in as sara.khan](../../screenshots/phase-08-windows11-client-join/21.png)
 
-![Start menu of sara.khan](../../screenshots/phase-08-windows-client-join/22.png)
+![Start menu of sara.khan](../../screenshots/phase-08-windows11-client-join/22.png)
 
-![This PC with H and P drives](../../screenshots/phase-08-windows-client-join/23.png)
+![This PC with H and P drives](../../screenshots/phase-08-windows11-client-join/23.png)
 
-![Access to DC01 IT is denied](../../screenshots/phase-08-windows-client-join/24.png)
+![Access to DC01 IT is denied](../../screenshots/phase-08-windows11-client-join/24.png)
 
-![Search for Control Panel](../../screenshots/phase-08-windows-client-join/25.png)
+![Search for Control Panel](../../screenshots/phase-08-windows11-client-join/25.png)
 
-![Restrictions message for sara.khan](../../screenshots/phase-08-windows-client-join/26.png)
+![Restrictions message for sara.khan](../../screenshots/phase-08-windows11-client-join/26.png)
 
 ---
 
@@ -243,11 +243,11 @@ gpresult /r /scope user
 * I signed in as **`KASHIFLAB\kashif.admin`** (screenshots 27 and 28).
 * **Control Panel opens normally** with all its categories (screenshot 29). The restriction does not apply, as planned in Phase 7.
 
-![Sign in as kashif.admin](../../screenshots/phase-08-windows-client-join/27.png)
+![Sign in as kashif.admin](../../screenshots/phase-08-windows11-client-join/27.png)
 
-![Start menu of kashif.admin](../../screenshots/phase-08-windows-client-join/28.png)
+![Start menu of kashif.admin](../../screenshots/phase-08-windows11-client-join/28.png)
 
-![Control Panel opens for the admin](../../screenshots/phase-08-windows-client-join/29.png)
+![Control Panel opens for the admin](../../screenshots/phase-08-windows11-client-join/29.png)
 
 ---
 
@@ -278,7 +278,7 @@ gpresult /r /scope user
 
 In VirtualBox I took a snapshot of the **`Window client`** VM and named it **`Phase8-client-joined`**. The name has no dot at the end.
 
-![Take Snapshot dialog](../../screenshots/phase-08-windows-client-join/30.png)
+![Take Snapshot dialog](../../screenshots/phase-08-windows11-client-join/30.png)
 
 > 💡 The best way is to shut the VM down first, because the snapshot of a powered-off VM is smaller and has no memory state. In this phase I took it while the VM was running, which also works but uses more disk space.
 > It is also a good idea to snapshot `DC01` with the **same name** at the same time. The client's computer account lives on `DC01`, so the two machines should be restored together.
@@ -346,4 +346,4 @@ Get-DhcpServerv4Lease -ScopeId 192.168.10.0
 
 ---
 
-[🏠 Back to README](../../README.md) · [← Phase 07: Group Policy](../phase-07-group-policy/README.md) · [Phase 09: Kali Linux →](../phase-09-kali-linux/README.md)
+[🏠 Back to README](../../README.md) · [← Phase 07: Group Policy](../phase-07-group-policy/README.md) · [Phase 09: Kali Linux →](../phase-09-kali-verify-scan/README.md)
