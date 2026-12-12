@@ -1,6 +1,6 @@
 # Phase 10 - Blue Team Audit and Hardening
 
-[🏠 Back to README](../../README.md) · [← Phase 09: Kali Linux](../phase-09-kali-verify-scan/README.md) · [Phase 11: Backup and Snapshots →](../phase-11-backup-snapshots/README.md)
+[🏠 Back to README](../../README.md) · [← Phase 09: Kali Linux](../phase-09-kali-verify-scan/README.md) 
 
 ---
 
@@ -368,4 +368,4 @@ smbclient -L //192.168.10.10 -U 'KASHIFLAB\ali.raza'
 
 ---
 
-[🏠 Back to README](../../README.md) · [← Phase 09: Kali Linux](../phase-09-kali-verify-scan/README.md) · [Phase 11: Backup and Snapshots →](../phase-11-backup-snapshots/README.md)
+[🏠 Back to README](../../README.md) · [← Phase 09: Kali Linux](../phase-09-kali-verify-scan/README.md) 
